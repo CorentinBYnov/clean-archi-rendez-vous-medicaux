@@ -44,15 +44,23 @@ export class TimeSlot {
     }
     Object.freeze(this);
   }
+
+  overlaps(other: TimeSlot): boolean {
+    return this.start < other.end && other.start < this.end;
+  }
 }
 
 // Agregates -------------------------------------------------------------------
 
 export class DoctorSchedule {
-  appointments: Appointment[] = [];
+  private readonly _appointments: Appointment[] = [];
 
   constructor(readonly doctorId: string, appointments: Appointment[] = []) {
-    this.appointments = [...appointments];
+    this._appointments = [...appointments];
+  }
+
+  get appointments(): readonly Appointment[] {
+    return this._appointments;
   }
 
   bookAppointment(
@@ -60,6 +68,11 @@ export class DoctorSchedule {
     patientId: string,
     timeSlot: TimeSlot
   ): DomainEvent {
+    const isTaken = this.appointments.some(
+      (a) => a.status === "Booked" && a.timeSlot.overlaps(timeSlot)
+    );
+    if (isTaken) throw new SlotAlreadyBookedError();
+
     const appointment: Appointment = {
       id: appointmentId,
       doctorId: this.doctorId,
@@ -67,7 +80,8 @@ export class DoctorSchedule {
       timeSlot,
       status: "Booked",
     };
-    this.appointments.push(appointment);
+    this._appointments.push(appointment);
+
     return new AppointmentBooked(
       appointmentId,
       this.doctorId,
