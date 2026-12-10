@@ -67,7 +67,7 @@ export class DoctorSchedule {
     appointmentId: string,
     patientId: string,
     timeSlot: TimeSlot
-  ): DomainEvent {
+  ): Appointment {
     const isTaken = this.appointments.some(
       (a) => a.status === "Booked" && a.timeSlot.overlaps(timeSlot)
     );
@@ -82,43 +82,13 @@ export class DoctorSchedule {
     };
     this._appointments.push(appointment);
 
-    return new AppointmentBooked(
-      appointmentId,
-      this.doctorId,
-      patientId,
-      timeSlot
-    );
+    return appointment
   }
 
-  cancelAppointment(appointmentId: string): DomainEvent {
+  cancelAppointment(appointmentId: string): Appointment {
     const appointment = this.appointments.find((a) => a.id === appointmentId);
     if (!appointment) throw new AppointmentNotFoundError(appointmentId);
     appointment.status = "Cancelled";
-    return new AppointmentCancelled(
-      appointmentId,
-      this.doctorId,
-      appointment.patientId
-    );
+    return appointment
   }
-}
-
-// Events ----------------------------------------------------------------------
-
-export type DomainEvent = AppointmentBooked | AppointmentCancelled;
-
-export class AppointmentBooked {
-  constructor(
-    readonly appointmentId: string,
-    readonly doctorId: string,
-    readonly patientId: string,
-    readonly timeSlot: TimeSlot
-  ) {}
-}
-
-export class AppointmentCancelled {
-  constructor(
-    readonly appointmentId: string,
-    readonly doctorId: string,
-    readonly patientId: string
-  ) {}
 }
