@@ -25,6 +25,13 @@ export class AppointmentNotFoundError extends DomainError {
   }
 }
 
+export class ScheduleNotFoundError extends DomainError {
+  readonly code = "schedule-not-found";
+  constructor(public readonly doctorId: string) {
+    super(`Schedule not found for doctor: ${doctorId}`);
+  }
+}
+
 // Domain ----------------------------------------------------------------------
 
 export type AppointmentStatus = "Booked" | "Cancelled";
@@ -82,13 +89,13 @@ export class DoctorSchedule {
     };
     this._appointments.push(appointment);
 
-    return appointment
+    return appointment;
   }
 
   cancelAppointment(appointmentId: string): Appointment {
     const appointment = this.appointments.find((a) => a.id === appointmentId);
     if (!appointment) throw new AppointmentNotFoundError(appointmentId);
     appointment.status = "Cancelled";
-    return appointment
+    return appointment;
   }
 }
