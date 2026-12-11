@@ -59,6 +59,24 @@ describe("BookAppointment", () => {
     ).rejects.toThrow(SlotAlreadyBookedError);
   });
 
+  it("allows booking a slot freed by a cancellation", async () => {
+    const first = await bookAppointment.execute(
+      "doctor-1",
+      "patient-1",
+      at(9),
+      at(10)
+    );
+    await cancelAppointment.execute(first.id);
+
+    const second = await bookAppointment.execute(
+      "doctor-1",
+      "patient-2",
+      at(9),
+      at(10)
+    );
+    expect(second.status).toBe("Booked");
+  });
+
   it("fails when the doctor has no schedule", async () => {
     await expect(
       bookAppointment.execute("unknown-doctor", "patient-1", at(9), at(10))
