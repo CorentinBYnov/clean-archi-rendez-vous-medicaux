@@ -1,3 +1,56 @@
+# Clean Archi - Rendez-vous Médicaux
+
+## Domain scenario
+
+> Un centre de santé publie les disponibilités de ses praticiens ; les patients prennent rendez-vous.
+> + Invariant : un praticien n’a qu’un patient par créneau.
+> + Value object naturel : le créneau de consultation.
+> + Événement : rendez-vous pris, planification d’un rappel (simulé).
+> + Second événement : rendez-vous annulé, annulation du rappel planifié (simulée).
+> + Lecture en cache : disponibilités d’un praticien.
+> + Point sensible au débit : prise de rendez-vous.
+> + Piège du sujet : un patient qui consulte les rendez-vous d’un autre.
+
+## Dependency diagram
+
+```mermaid
+flowchart TD
+  subgraph infrastructure
+    Repo["InMemoryScheduleRepository"]
+  end
+
+  subgraph application
+    Book["BookAppointment"]
+    Cancel["CancelAppointment"]
+    RepoPort(["ScheduleRepository"])
+    Ids(["IdGenerator"])
+  end
+
+  subgraph domain
+    Schedule["DoctorSchedule"]
+    Slot["TimeSlot"]
+    Appt(["Appointment"])
+    Errors["DomainError"]
+  end
+
+  Repo -->|implement| RepoPort
+  Repo --> Schedule
+  Book --> RepoPort
+  Book --> Ids
+  Book --> Appt
+  Book --> Errors
+  Book --> Slot
+  Cancel --> RepoPort
+  Cancel --> Appt
+  Cancel --> Errors
+  RepoPort --> Schedule
+  Schedule --> Slot
+  Schedule --> Appt
+  Schedule --> Errors
+```
+
+## Original README
+
 # Starter TypeScript - projet fil rouge
 
 Point de départ du projet : deux microservices (`auth-service`, `metier-service`), PostgreSQL,
