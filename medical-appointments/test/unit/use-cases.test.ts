@@ -1,0 +1,98 @@
+// Imports ---------------------------------------------------------------------
+
+import { beforeEach, describe, expect, it } from "vitest";
+import { BookAppointment } from "../../src/application/book-appointment";
+import { CancelAppointment } from "../../src/application/cancel-appointment";
+import { InMemoryScheduleRepository } from "../../src/infrastructure/memory/schedule-repository-memory";
+import {
+  AppointmentNotFoundError,
+  DoctorSchedule,
+  InvalidTimeSlotError,
+  ScheduleNotFoundError,
+  SlotAlreadyBookedError,
+} from "../../src/domain/modele";
+import { SequentialIds } from "./doubles";
+
+// Initialization --------------------------------------------------------------
+
+const at = (hour: number) =>
+  new Date(`2026-11-24T${String(hour).padStart(2, "0")}:00:00Z`);
+
+let schedules: InMemoryScheduleRepository;
+let bookAppointment: BookAppointment;
+let cancelAppointment: CancelAppointment;
+
+beforeEach(async () => {
+  schedules = new InMemoryScheduleRepository();
+  await schedules.save(new DoctorSchedule("doctor-1"));
+  bookAppointment = new BookAppointment(schedules, new SequentialIds("appt"));
+  cancelAppointment = new CancelAppointment(schedules);
+});
+
+// Tests -----------------------------------------------------------------------
+
+// -- BookAppointment ----------------------------------------------------------
+
+describe("BookAppointment", () => {
+  it("books an appointment and persists it", async () => {
+    const appointment = await bookAppointment.execute(
+      "doctor-1",
+      "patient-1",
+      at(9),
+      at(10)
+    );
+
+    expect(appointment.id).toBe("appt-001");
+    expect(appointment.patientId).toBe("patient-1");
+    expect(appointment.status).toBe("Booked");
+
+    const stored = await schedules.byDoctorId("doctor-1");
+    expect(stored?.appointments).toHaveLength(1);
+    expect(stored?.appointments[0].id).toBe("appt-001");
+  });
+
+  it("rejects a slot that overlaps a booked appointment", async () => {
+    await bookAppointment.execute("doctor-1", "patient-1", at(9), at(11));
+
+    await expect(
+      bookAppointment.execute("doctor-1", "patient-2", at(10), at(12))
+    ).rejects.toThrow(SlotAlreadyBookedError);
+  });
+
+  it("fails when the doctor has no schedule", async () => {
+    await expect(
+      bookAppointment.execute("unknown-doctor", "patient-1", at(9), at(10))
+    ).rejects.toThrow(ScheduleNotFoundError);
+  });
+
+  it("fails when the time slot is invalid", async () => {
+    await expect(
+      bookAppointment.execute("doctor-1", "patient-1", at(10), at(9))
+    ).rejects.toThrow(InvalidTimeSlotError);
+  });
+});
+
+// -- CancelAppointment --------------------------------------------------------
+
+describe("CancelAppointment", () => {
+  it("cancels an appointment and persists the change", async () => {
+    const booked = await bookAppointment.execute(
+      "doctor-1",
+      "patient-1",
+      at(9),
+      at(10)
+    );
+
+    const cancelled = await cancelAppointment.execute(booked.id);
+
+    expect(cancelled.status).toBe("Cancelled");
+    const stored = await schedules.byAppointmentId(booked.id);
+    expect(stored?.appointments[0].status).toBe("Cancelled");
+  });
+
+  it("fails when the appointment does not exist", async () => {
+    await expect(cancelAppointment.execute("appt-999")).rejects.toThrow(
+      AppointmentNotFoundError
+    );
+  });
+});
