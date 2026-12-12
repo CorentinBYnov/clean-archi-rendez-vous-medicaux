@@ -28,3 +28,151 @@ paths:
                 type: object
                 properties:
                   statut: { type: string, const: ok }
+
+  /doctors/{doctorId}/appointments:
+    post:
+      tags: [appointments]
+      operationId: bookAppointment
+      summary: Book an appointment with a doctor
+      parameters:
+        - $ref: "#/components/parameters/DoctorId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookAppointmentRequest"
+      responses:
+        "201":
+          description: Appointment booked
+          headers:
+            Location:
+              description: URI of the created appointment
+              schema:
+                type: string
+                format: uri-reference
+                examples: ["/appointments/3f2b8c1e-5a7d-4c0e-9b1f-2d6a8e4c7f10"]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+
+  /patients/{patientId}/appointments:
+    get:
+      tags: [appointments]
+      operationId: listPatientAppointments
+      summary: List a patient's appointments
+      description: >
+        Offset-based pagination.
+        Appointments are sorted by start date, then by id.
+        `offset` is the number of appointments to skip
+        and `limit` the maximum number returned.
+        An `offset` beyond the end returns an empty `items` array.
+      parameters:
+        - $ref: "#/components/parameters/PatientId"
+        - $ref: "#/components/parameters/Offset"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: One page of the patient's appointments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentPage"
+
+  /appointments/{appointmentId}:
+    get:
+      tags: [appointments]
+      operationId: getAppointment
+      summary: Get an appointment
+      parameters:
+        - $ref: "#/components/parameters/AppointmentId"
+      responses:
+        "200":
+          description: The appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+
+  /appointments/{appointmentId}/cancellation:
+    post:
+      tags: [appointments]
+      operationId: cancelAppointment
+      summary: Cancel an appointment
+      description: >
+        The appointment is not deleted: it stays readable with the status
+        `Cancelled`, and its slot becomes bookable again.
+      parameters:
+        - $ref: "#/components/parameters/AppointmentId"
+      responses:
+        "200":
+          description: The cancelled appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+
+components:
+  parameters:
+    DoctorId:
+      name: doctorId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    PatientId:
+      name: patientId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    AppointmentId:
+      name: appointmentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Offset:
+      name: offset
+      in: query
+      description: Number of items to skip
+      schema: { type: integer, minimum: 0, default: 0 }
+    Limit:
+      name: limit
+      in: query
+      description: Maximum number of items in the page
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+    AppointmentStatus:
+      type: string
+      enum: [Booked, Cancelled]
+    BookAppointmentRequest:
+      type: object
+      required: [patientId, start, end]
+      properties:
+        patientId: { type: string, format: uuid }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+    Appointment:
+      type: object
+      required: [id, doctorId, patientId, start, end, status]
+      properties:
+        id: { type: string, format: uuid }
+        doctorId: { type: string, format: uuid }
+        patientId: { type: string, format: uuid }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        status: { $ref: "#/components/schemas/AppointmentStatus" }
+    AppointmentPage:
+      type: object
+      required: [items, offset, limit, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Appointment" }
+        offset: { type: integer }
+        limit: { type: integer }
+        total:
+          {
+            type: integer,
+            description: Total number of appointments for this patient,
+          }
