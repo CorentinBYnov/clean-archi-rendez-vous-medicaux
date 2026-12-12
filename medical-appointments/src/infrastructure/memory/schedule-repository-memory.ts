@@ -20,6 +20,25 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
     return schedule ? copyOf(schedule) : null;
   }
 
+  async appointmentsOfPatient(
+    patientId: string,
+    offset: number,
+    limit: number
+  ) {
+    const all = [...this.byDoctorIdMap.values()]
+      .flatMap((s) => s.appointments)
+      .filter((a) => a.patientId === patientId)
+      .sort(
+        (a, b) =>
+          a.timeSlot.start.getTime() - b.timeSlot.start.getTime() ||
+          a.id.localeCompare(b.id)
+      );
+    return {
+      items: all.slice(offset, offset + limit).map((a) => ({ ...a })),
+      total: all.length,
+    };
+  }
+
   async save(schedule: DoctorSchedule) {
     this.byDoctorIdMap.set(schedule.doctorId, copyOf(schedule));
   }
