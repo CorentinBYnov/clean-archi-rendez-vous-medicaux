@@ -31,3 +31,20 @@ CREATE INDEX appointments_doctor_idx ON appointments (doctor_id);
 
 -- List a patient's appointments, in the order promised by the contract
 CREATE INDEX appointments_patient_idx ON appointments (patient_id, start_at, id);
+
+-- Demo data -------------------------------------------------------------------
+
+INSERT INTO doctors (id, last_name, first_name)
+VALUES (
+  '11111111-1111-4111-8111-111111111111',
+  'Martin',
+  'Beatritz'
+);
+
+INSERT INTO patients (id, last_name, first_name, email)
+VALUES (
+  '22222222-2222-4222-8222-222222222222',
+  'Dupont',
+  'Nahia',
+  'nahia.dupont@example.com'
+);
