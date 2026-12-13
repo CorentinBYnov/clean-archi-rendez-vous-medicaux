@@ -1,28 +1,34 @@
 import { Appointment, ScheduleNotFoundError, TimeSlot } from "../domain/modele";
 import { IdGenerator, ScheduleRepository } from "./ports";
+import { retryOnConflict } from "./retry";
 
 export class BookAppointment {
   constructor(
     private schedules: ScheduleRepository,
-    private ids: IdGenerator,
+    private ids: IdGenerator
   ) {}
 
   async execute(
     doctorId: string,
     patientId: string,
     start: Date,
-    end: Date,
-  ): Promise<Appointment> { 
-    const schedule = await this.schedules.byDoctorId(doctorId);
-    if (!schedule) throw new ScheduleNotFoundError(doctorId);
+    end: Date
+  ): Promise<Appointment> {
+    const timeSlot = new TimeSlot(start, end);
+    const appointmentId = this.ids.next();
 
-    const appointment = schedule.bookAppointment(
-        this.ids.next(),
+    return retryOnConflict(async () => {
+      const schedule = await this.schedules.byDoctorId(doctorId);
+      if (!schedule) throw new ScheduleNotFoundError(doctorId);
+
+      const appointment = schedule.bookAppointment(
+        appointmentId,
         patientId,
-        new TimeSlot(start, end)
-    );
+        timeSlot
+      );
 
-    await this.schedules.save(schedule);
-    return appointment;
+      await this.schedules.save(schedule);
+      return appointment;
+    });
   }
 }
