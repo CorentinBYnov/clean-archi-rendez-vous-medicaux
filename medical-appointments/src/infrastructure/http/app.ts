@@ -9,6 +9,14 @@ import { CancelAppointment } from "../../application/cancel-appointment";
 import { GetAppointment } from "../../application/get-appointment";
 import { ListPatientAppointments } from "../../application/list-patient-appointments";
 import { Appointment } from "../../domain/modele";
+import { parse } from "./validation";
+import {
+  AppointmentParams,
+  BookAppointmentBody,
+  DoctorParams,
+  ListQuery,
+  PatientParams,
+} from "./schemas";
 
 // Initialization --------------------------------------------------------------
 
@@ -46,12 +54,13 @@ export async function construireApp(
 
   // ----- Book appointment ----------------------------------------------------
 
-  app.post<{
-    Params: { doctorId: string };
-    Body: { patientId: string; start: string; end: string };
-  }>("/doctors/:doctorId/appointments", async (request, reply) => {
-    const { doctorId } = request.params;
-    const { patientId, start, end } = request.body;
+  app.post("/doctors/:doctorId/appointments", async (request, reply) => {
+    const { doctorId } = parse(DoctorParams, request.params, "params");
+    const { patientId, start, end } = parse(
+      BookAppointmentBody,
+      request.body,
+      "body"
+    );
 
     const appointment = await useCases.bookAppointment.execute(
       doctorId,
@@ -68,15 +77,12 @@ export async function construireApp(
 
   // ----- List patient appointments -------------------------------------------
 
-  app.get<{
-    Params: { patientId: string };
-    Querystring: { offset?: string; limit?: string };
-  }>("/patients/:patientId/appointments", async (request) => {
-    const offset = Number(request.query.offset ?? 0);
-    const limit = Number(request.query.limit ?? 20);
+  app.get("/patients/:patientId/appointments", async (request) => {
+    const { patientId } = parse(PatientParams, request.params, "params");
+    const { offset, limit } = parse(ListQuery, request.query, "query");
 
     const page = await useCases.listPatientAppointments.execute(
-      request.params.patientId,
+      patientId,
       offset,
       limit
     );
@@ -86,29 +92,29 @@ export async function construireApp(
 
   // ----- Get appointment -----------------------------------------------------
 
-  app.get<{ Params: { appointmentId: string } }>(
-    "/appointments/:appointmentId",
-    async (request) => {
-      const appointment = await useCases.getAppointment.execute(
-        request.params.appointmentId
-      );
+  app.get("/appointments/:appointmentId", async (request) => {
+    const { appointmentId } = parse(
+      AppointmentParams,
+      request.params,
+      "params"
+    );
 
-      return toJson(appointment);
-    }
-  );
+    const appointment = await useCases.getAppointment.execute(appointmentId);
+    return toJson(appointment);
+  });
 
   // ----- Cancel appointment --------------------------------------------------
 
-  app.post<{ Params: { appointmentId: string } }>(
-    "/appointments/:appointmentId/cancellation",
-    async (request) => {
-      const appointment = await useCases.cancelAppointment.execute(
-        request.params.appointmentId
-      );
+  app.post("/appointments/:appointmentId/cancellation", async (request) => {
+    const { appointmentId } = parse(
+      AppointmentParams,
+      request.params,
+      "params"
+    );
 
-      return toJson(appointment);
-    }
-  );
+    const appointment = await useCases.cancelAppointment.execute(appointmentId);
+    return toJson(appointment);
+  });
 
   return app;
 }
