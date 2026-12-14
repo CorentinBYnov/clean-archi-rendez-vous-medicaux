@@ -49,6 +49,23 @@ flowchart TD
   Schedule --> Errors
 ```
 
+## Error list
+
+| Erreur | Statut | Route(s) | Déclencheur |
+| ------ | ------ | -------- | ----------- |
+| Entrée invalide | 400 | les 4 routes | UUID mal formé ; corps sans patientId, start ou end ; mauvais typage ; date qui n'est pas au format ISO ; offset ou limit non entier |
+| JSON mal formé | 400 | POST /doctors/{doctorId}/appointments | corps illisible |
+| `InvalidTimeSlotError` | 422 | POST /doctors/{doctorId}/appointments | start supérieur ou égal à end |
+| `ScheduleNotFoundError` | 404 | POST /doctors/{doctorId}/appointments | agenda introuvable, probablement car le praticien est inconnu |
+| `AppointmentNotFoundError` | 404 | GET /appointments/{appointmentId}, POST /appointments/{appointmentId}/cancellation | rendez-vous inconnu |
+| `SlotAlreadyBookedError` | 409 | POST /doctors/{doctorId}/appointments | le créneau chevauche un rendez-vous réservé |
+| `ConcurrencyConflictError` | 409 | POST /doctors/{doctorId}/appointments, POST /appointments/{appointmentId}/cancellation | écriture concurrente qui persiste après plusieurs tentatives |
+| Route inconnue | 404 | toute URL hors contrat | chemin inexistant |
+| Erreur inattendue | 500 | toutes | tout le reste |
+
++ 400 contre 422 : Un 400 veut dire que la requête n'a pas la forme décrite par le contrat : JSON illisible, champ absent, mauvais type, UUID invalide. Le schéma le détecte sans rien savoir du métier. Un 422 veut dire que la requête est bien formée mais que le domaine refuse son sens : start après end respecte le contrat, c'est TimeSlot qui le rejette.
++ 409 contre 422 : Un 422 échoue toujours, quel que soit l'état du serveur : un créneau à l'envers ne deviendra jamais valide. Un 409 est valide en soi, mais entre en conflit avec l'état actuel : le créneau demandé est valide mais déjà réservé et il se libérerait si ce rendez-vous était annulé.
+
 ## Original README
 
 # Starter TypeScript - projet fil rouge
