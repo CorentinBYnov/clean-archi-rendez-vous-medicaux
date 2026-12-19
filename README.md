@@ -66,6 +66,12 @@ flowchart TD
 + 400 contre 422 : Un 400 veut dire que la requête n'a pas la forme décrite par le contrat : JSON illisible, champ absent, mauvais type, UUID invalide. Le schéma le détecte sans rien savoir du métier. Un 422 veut dire que la requête est bien formée mais que le domaine refuse son sens : start après end respecte le contrat, c'est TimeSlot qui le rejette.
 + 409 contre 422 : Un 422 échoue toujours, quel que soit l'état du serveur : un créneau à l'envers ne deviendra jamais valide. Un 409 est valide en soi, mais entre en conflit avec l'état actuel : le créneau demandé est valide mais déjà réservé et il se libérerait si ce rendez-vous était annulé.
 
+## Unknown field policy
+
+Les champs inconnus sont refusés peu importe leur origine, corps ou paramètres.
+Un champ ignoré en silence cacherait une erreur du client, comme `?ofset=20` qui renverrait la première page sans avertir.
+Aucun changement n'étant prévu, il vaut mieux explicitement rejeter les erreurs.
+
 ## Original README
 
 # Starter TypeScript - projet fil rouge
