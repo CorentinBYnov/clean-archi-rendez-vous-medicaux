@@ -17,6 +17,7 @@ import {
   ListQuery,
   PatientParams,
 } from "./schemas";
+import { registerErrorHandling } from "./error-handler";
 
 // Initialization --------------------------------------------------------------
 
@@ -41,6 +42,7 @@ export async function construireApp(
   useCases: UseCases
 ): Promise<FastifyInstance> {
   const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
+  registerErrorHandling(app);
 
   await app.register(swagger, {
     mode: "static",

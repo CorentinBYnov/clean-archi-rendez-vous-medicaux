@@ -18,17 +18,10 @@ export class SlotAlreadyBookedError extends DomainError {
   }
 }
 
-export class AppointmentNotFoundError extends DomainError {
-  readonly code = "appointment-not-found";
+export class AppointmentNotInScheduleError extends DomainError {
+  readonly code = "appointment-not-in-schedule";
   constructor(public readonly appointmentId: string) {
-    super(`Appointment not found: ${appointmentId}`);
-  }
-}
-
-export class ScheduleNotFoundError extends DomainError {
-  readonly code = "schedule-not-found";
-  constructor(public readonly doctorId: string) {
-    super(`Schedule not found for doctor: ${doctorId}`);
+    super(`Appointment not found in schedule: ${appointmentId}`);
   }
 }
 
@@ -94,7 +87,7 @@ export class DoctorSchedule {
 
   cancelAppointment(appointmentId: string): Appointment {
     const appointment = this.appointments.find((a) => a.id === appointmentId);
-    if (!appointment) throw new AppointmentNotFoundError(appointmentId);
+    if (!appointment) throw new AppointmentNotInScheduleError(appointmentId);
     appointment.status = "Cancelled";
     return appointment;
   }
