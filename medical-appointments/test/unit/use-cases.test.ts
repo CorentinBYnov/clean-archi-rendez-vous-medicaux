@@ -5,13 +5,15 @@ import { BookAppointment } from "../../src/application/book-appointment";
 import { CancelAppointment } from "../../src/application/cancel-appointment";
 import { InMemoryScheduleRepository } from "../../src/infrastructure/memory/schedule-repository-memory";
 import {
-  AppointmentNotFoundError,
   DoctorSchedule,
   InvalidTimeSlotError,
-  ScheduleNotFoundError,
   SlotAlreadyBookedError,
 } from "../../src/domain/modele";
 import { SequentialIds } from "./doubles";
+import {
+  AppointmentNotFoundError,
+  ScheduleNotFoundError,
+} from "../../src/application/errors";
 
 // Initialization --------------------------------------------------------------
 

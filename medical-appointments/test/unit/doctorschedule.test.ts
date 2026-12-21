@@ -3,7 +3,7 @@ import {
   DoctorSchedule,
   TimeSlot,
   SlotAlreadyBookedError,
-  AppointmentNotFoundError,
+  AppointmentNotInScheduleError,
 } from "../../src/domain/modele";
 
 describe("DoctorSchedule", () => {
@@ -67,6 +67,6 @@ describe("DoctorSchedule", () => {
     const doctorSchedule = new DoctorSchedule("doctor1");
     const cancelAppointment = () => doctorSchedule.cancelAppointment("appointment1");
 
-    expect(cancelAppointment).toThrow(AppointmentNotFoundError)
+    expect(cancelAppointment).toThrow(AppointmentNotInScheduleError)
   })
 });

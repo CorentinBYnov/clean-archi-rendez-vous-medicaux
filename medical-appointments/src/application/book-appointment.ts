@@ -1,4 +1,5 @@
-import { Appointment, ScheduleNotFoundError, TimeSlot } from "../domain/modele";
+import { Appointment, TimeSlot } from "../domain/modele";
+import { ScheduleNotFoundError } from "./errors";
 import { IdGenerator, ScheduleRepository } from "./ports";
 import { retryOnConflict } from "./retry";
 

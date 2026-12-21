@@ -15,3 +15,6 @@ Déclarez ici tout usage d'un assistant d'IA (intelligence artificielle) génér
 | 2026-12-13 | Claude Sonnet 5.5 | Échanger sur la pagination | Création d'une fonction retry |
 | 2026-12-13 | Claude Sonnet 5.5 | Aider à la sauvegarde dans PostgresScheduleRepository | `pool.connect` ; séparation en deux requètes : architecture try catch ; `client.release` |
 | 2026-12-13 | Claude Sonnet 5.5 | Expliquer le fonctionnement de Bruno | Création d'un environement `local` |
+| 2026-12-14 | Claude Sonnet 5.5 | Aider à lister toutes les erreurs possibles par route | Ajout de JSON mal formé |
+| 2026-12-20 | Claude Sonnet 5.5 | Vérifier la séparation entre erreurs domaine et application | Séparation de `AppointmentNotInScheduleError` et `AppointmentNotFoundError` |
+| 2026-12-21 | Claude Sonner 5.5 | Vérifier `errors.test.ts` | Ajout de `UnavailableScheduleRepository` |
