@@ -56,6 +56,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Appointment"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/UnprocessableContent" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
 
   /patients/{patientId}/appointments:
     get:
@@ -79,6 +84,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AppointmentPage"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
 
   /appointments/{appointmentId}:
     get:
@@ -94,6 +101,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Appointment"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
 
   /appointments/{appointmentId}/cancellation:
     post:
@@ -112,6 +122,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Appointment"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "500": { $ref: "#/components/responses/InternalServerError" }
 
 components:
   parameters:
@@ -147,6 +161,7 @@ components:
       enum: [Booked, Cancelled]
     BookAppointmentRequest:
       type: object
+      additionalProperties: false
       required: [patientId, start, end]
       properties:
         patientId: { type: string, format: uuid }
@@ -176,3 +191,65 @@ components:
             type: integer,
             description: Total number of appointments for this patient,
           }
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string, description: Name of the faulty field }
+        message: { type: string }
+    Probleme:
+      type: object
+      description: Problem details object
+      required: [type, title, status, instance]
+      properties:
+        type:
+          type: string
+          description: Stable identifier of the kind of problem
+          examples: ["/problems/appointment-not-found"]
+        title: { type: string, description: Short summary of the problem type }
+        status: { type: integer, description: HTTP status code }
+        detail: { type: string, description: Explanation specific to this occurrence }
+        instance: { type: string, description: Path and query of the request that failed }
+    ValidationProbleme:
+      allOf:
+        - $ref: "#/components/schemas/Probleme"
+        - type: object
+          properties:
+            errors:
+              type: array
+              description: Faulty fields. Absent when the body is not readable JSON.
+              items: { $ref: "#/components/schemas/FieldError" }
+  responses:
+    BadRequest:
+      description: >
+        The request does not have the shape the contract describes:
+        invalid path parameter, query string or body (problem type `validation-error`),
+        or unreadable JSON (problem type `malformed-request`).
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ValidationProbleme" }
+    NotFound:
+      description: The resource does not exist (problem types `doctor-not-found` and `appointment-not-found`).
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Probleme" }
+    Conflict:
+      description: >
+        The request is valid but conflicts with the current state:
+        the slot is already booked (`slot-already-booked`),
+        or the schedule was modified and retries ran out (`concurrency-conflict`).
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Probleme" }
+    UnprocessableContent:
+      description: >
+        The request is well formed but a business rule refuses it:
+        problem type `invalid-time-slot`: the slot does not end after it starts.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Probleme" }
+    InternalServerError:
+      description: Unexpected error. The body never contains internal details.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Probleme" }
