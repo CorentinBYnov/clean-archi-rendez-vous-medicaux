@@ -6,12 +6,23 @@ export abstract class ErreurAuth extends Error {
 
 export class EmailInvalide extends ErreurAuth {
   readonly code = "email-invalide";
-  constructor(valeur: string) { super(`Adresse e-mail invalide : ${valeur}`); }
+  constructor(valeur: string) {
+    super(`Adresse e-mail invalide : ${valeur}`);
+  }
 }
 
 export class EmailDejaUtilise extends ErreurAuth {
   readonly code = "email-deja-utilise";
-  constructor() { super("Adresse e-mail déjà utilisée"); }
+  constructor() {
+    super("Adresse e-mail déjà utilisée");
+  }
+}
+
+export class InvalidCredentials extends ErreurAuth {
+  readonly code = "invalid-credentials";
+  constructor() {
+    super("Invalid email or password");
+  }
 }
 
 // Rôles à adapter au sujet (ex. "membre" | "organisateur").
