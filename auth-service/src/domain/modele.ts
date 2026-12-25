@@ -25,6 +25,34 @@ export class InvalidCredentials extends ErreurAuth {
   }
 }
 
+export class UnknownRefreshToken extends ErreurAuth {
+  readonly code = "unknown-refresh-token";
+  constructor() {
+    super("Unknown refresh token");
+  }
+}
+
+export class ExpiredRefreshToken extends ErreurAuth {
+  readonly code = "expired-refresh-token";
+  constructor() {
+    super("Expired refresh token");
+  }
+}
+
+export class RevokedRefreshToken extends ErreurAuth {
+  readonly code = "revoked-refresh-token";
+  constructor() {
+    super("Revoked refresh token");
+  }
+}
+
+export class ReusedRefreshToken extends ErreurAuth {
+  readonly code = "reused-refresh-token";
+  constructor() {
+    super("Reused refresh token");
+  }
+}
+
 // Rôles à adapter au sujet (ex. "membre" | "organisateur").
 export type Role = "membre" | "admin";
 
