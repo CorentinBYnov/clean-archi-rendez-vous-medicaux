@@ -53,6 +53,7 @@ describe("400 Bad Request", () => {
     const response = await app.inject({
       method: "POST",
       url: `/doctors/${DOCTOR_ID}/appointments`,
+      headers: { authorization: "Bearer fake-token" },
       payload: { patientId: "not-a-uuid", start: nineToTen[0] },
     });
 
@@ -68,6 +69,7 @@ describe("400 Bad Request", () => {
 
     const response = await app.inject({
       method: "GET",
+      headers: { authorization: "Bearer fake-token" },
       url: `/patients/${PATIENT_ID}/appointments?ofset=20`,
     });
 
@@ -81,7 +83,10 @@ describe("400 Bad Request", () => {
     const response = await app.inject({
       method: "POST",
       url: `/doctors/${DOCTOR_ID}/appointments`,
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer fake-token"
+      },
       payload: "{bad",
     });
 
@@ -97,6 +102,7 @@ describe("404 Not Found", () => {
 
     const response = await app.inject({
       method: "GET",
+      headers: { authorization: "Bearer fake-token" },
       url: `/appointments/${unknownAppointmentId}`,
     });
 
@@ -114,6 +120,7 @@ describe("404 Not Found", () => {
     const response = await app.inject({
       method: "POST",
       url: `/doctors/${unknownDoctorId}/appointments`,
+      headers: { authorization: "Bearer fake-token" },
       payload: {
         patientId: PATIENT_ID,
         start: nineToTen[0],
@@ -127,7 +134,11 @@ describe("404 Not Found", () => {
   it("returns 'not found' for an unknown route", async () => {
     const app = await buildTestApp();
 
-    const response = await app.inject({ method: "GET", url: "/nowhere" });
+    const response = await app.inject({
+      method: "GET",
+      url: "/nowhere",
+      headers: { authorization: "Bearer fake-token" },
+    });
 
     expectProblem(response, 404, "/problems/route-not-found");
   });
@@ -200,6 +211,7 @@ async function book(app: FastifyInstance, start: string, end: string) {
   return app.inject({
     method: "POST",
     url: `/doctors/${DOCTOR_ID}/appointments`,
+    headers: { authorization: "Bearer fake-token" },
     payload: { patientId: PATIENT_ID, start, end },
   });
 }

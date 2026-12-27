@@ -1,6 +1,6 @@
 // Imports ---------------------------------------------------------------------
 
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { FastifyRequest, type FastifyInstance } from "fastify";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { fileURLToPath } from "node:url";
@@ -18,10 +18,12 @@ import {
   PatientParams,
 } from "./schemas";
 import { registerErrorHandling } from "./error-handler";
+import { AccessTokenVerifier, Requester } from "../../application/ports";
+import { UnauthorizedError } from "../../application/errors";
 
 // Initialization --------------------------------------------------------------
 
-const CONTRAT = fileURLToPath(
+const contract = fileURLToPath(
   new URL("../../../openapi.yaml", import.meta.url)
 );
 
@@ -34,19 +36,24 @@ export interface UseCases {
   listPatientAppointments: ListPatientAppointments;
 }
 
+export interface AuthServices {
+  accessTokenVerifier: AccessTokenVerifier;
+}
+
 // App routes ------------------------------------------------------------------
 
 // Adapter HTTP entrant : il traduit HTTP <-> cas d'usage, rien de plus.
 // Les cas d'usage lui seront passés en paramètre par la composition root (main.ts).
 export async function construireApp(
-  useCases: UseCases
+  useCases: UseCases,
+  authServices: AuthServices
 ): Promise<FastifyInstance> {
   const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
   registerErrorHandling(app);
 
   await app.register(swagger, {
     mode: "static",
-    specification: { path: CONTRAT, baseDir: "" },
+    specification: { path: contract, baseDir: "" },
   });
   await app.register(swaggerUi, { routePrefix: "/docs" });
 
@@ -64,7 +71,10 @@ export async function construireApp(
       "body"
     );
 
+    const requester = await authenticate(request, authServices);
+
     const appointment = await useCases.bookAppointment.execute(
+      requester,
       doctorId,
       patientId,
       new Date(start),
@@ -83,7 +93,10 @@ export async function construireApp(
     const { patientId } = parse(PatientParams, request.params, "params");
     const { offset, limit } = parse(ListQuery, request.query, "query");
 
+    const requester = await authenticate(request, authServices);
+
     const page = await useCases.listPatientAppointments.execute(
+      requester,
       patientId,
       offset,
       limit
@@ -101,7 +114,12 @@ export async function construireApp(
       "params"
     );
 
-    const appointment = await useCases.getAppointment.execute(appointmentId);
+    const requester = await authenticate(request, authServices);
+
+    const appointment = await useCases.getAppointment.execute(
+      requester,
+      appointmentId
+    );
     return toJson(appointment);
   });
 
@@ -114,7 +132,12 @@ export async function construireApp(
       "params"
     );
 
-    const appointment = await useCases.cancelAppointment.execute(appointmentId);
+    const requester = await authenticate(request, authServices);
+
+    const appointment = await useCases.cancelAppointment.execute(
+      requester,
+      appointmentId
+    );
     return toJson(appointment);
   });
 
@@ -132,4 +155,25 @@ function toJson(a: Appointment) {
     end: a.timeSlot.end.toISOString(),
     status: a.status,
   };
+}
+
+async function authenticate(
+  request: FastifyRequest,
+  authServices: AuthServices
+): Promise<Requester> {
+  const authHeader = request.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    throw new UnauthorizedError();
+  }
+
+  const token = authHeader.slice(7);
+  try {
+    const verified = await authServices.accessTokenVerifier.verify(token);
+    return {
+      id: verified.sub,
+      role: verified.role,
+    };
+  } catch (error) {
+    throw new UnauthorizedError();
+  }
 }

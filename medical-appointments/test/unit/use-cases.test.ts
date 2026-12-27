@@ -14,11 +14,14 @@ import {
   AppointmentNotFoundError,
   ScheduleNotFoundError,
 } from "../../src/application/errors";
+import { Requester } from "../../src/application/ports";
 
 // Initialization --------------------------------------------------------------
 
 const at = (hour: number) =>
   new Date(`2026-11-24T${String(hour).padStart(2, "0")}:00:00Z`);
+
+const requester: Requester = { id: "patient-1", role: "admin" };
 
 let schedules: InMemoryScheduleRepository;
 let bookAppointment: BookAppointment;
@@ -38,6 +41,7 @@ beforeEach(async () => {
 describe("BookAppointment", () => {
   it("books an appointment and persists it", async () => {
     const appointment = await bookAppointment.execute(
+      requester,
       "doctor-1",
       "patient-1",
       at(9),
@@ -54,23 +58,37 @@ describe("BookAppointment", () => {
   });
 
   it("rejects a slot that overlaps a booked appointment", async () => {
-    await bookAppointment.execute("doctor-1", "patient-1", at(9), at(11));
+    await bookAppointment.execute(
+      requester,
+      "doctor-1",
+      "patient-1",
+      at(9),
+      at(11)
+    );
 
     await expect(
-      bookAppointment.execute("doctor-1", "patient-2", at(10), at(12))
+      bookAppointment.execute(
+        requester,
+        "doctor-1",
+        "patient-2",
+        at(10),
+        at(12)
+      )
     ).rejects.toThrow(SlotAlreadyBookedError);
   });
 
   it("allows booking a slot freed by a cancellation", async () => {
     const first = await bookAppointment.execute(
+      requester,
       "doctor-1",
       "patient-1",
       at(9),
       at(10)
     );
-    await cancelAppointment.execute(first.id);
+    await cancelAppointment.execute(requester, first.id);
 
     const second = await bookAppointment.execute(
+      requester,
       "doctor-1",
       "patient-2",
       at(9),
@@ -81,13 +99,19 @@ describe("BookAppointment", () => {
 
   it("fails when the doctor has no schedule", async () => {
     await expect(
-      bookAppointment.execute("unknown-doctor", "patient-1", at(9), at(10))
+      bookAppointment.execute(
+        requester,
+        "unknown-doctor",
+        "patient-1",
+        at(9),
+        at(10)
+      )
     ).rejects.toThrow(ScheduleNotFoundError);
   });
 
   it("fails when the time slot is invalid", async () => {
     await expect(
-      bookAppointment.execute("doctor-1", "patient-1", at(10), at(9))
+      bookAppointment.execute(requester, "doctor-1", "patient-1", at(10), at(9))
     ).rejects.toThrow(InvalidTimeSlotError);
   });
 });
@@ -97,13 +121,14 @@ describe("BookAppointment", () => {
 describe("CancelAppointment", () => {
   it("cancels an appointment and persists the change", async () => {
     const booked = await bookAppointment.execute(
+      requester,
       "doctor-1",
       "patient-1",
       at(9),
       at(10)
     );
 
-    const cancelled = await cancelAppointment.execute(booked.id);
+    const cancelled = await cancelAppointment.execute(requester, booked.id);
 
     expect(cancelled.status).toBe("Cancelled");
     const stored = await schedules.byAppointmentId(booked.id);
@@ -111,8 +136,8 @@ describe("CancelAppointment", () => {
   });
 
   it("fails when the appointment does not exist", async () => {
-    await expect(cancelAppointment.execute("appt-999")).rejects.toThrow(
-      AppointmentNotFoundError
-    );
+    await expect(
+      cancelAppointment.execute(requester, "appt-999")
+    ).rejects.toThrow(AppointmentNotFoundError);
   });
 });

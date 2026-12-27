@@ -50,6 +50,9 @@ describe("GET /patients/:patientId/appointments", () => {
 
     const r = await app.inject({
       method: "GET",
+      headers: {
+        authorization: "Bearer fake-token",
+      },
       url: `/patients/${PATIENT_ID}/appointments?offset=0&limit=1`,
     });
 
@@ -72,6 +75,9 @@ describe("GET /appointments/:appointmentId", () => {
 
     const r = await app.inject({
       method: "GET",
+      headers: {
+        authorization: "Bearer fake-token",
+      },
       url: `/appointments/${created.id}`,
     });
 
@@ -89,6 +95,9 @@ describe("POST /appointments/:appointmentId/cancellation", () => {
 
     const r = await app.inject({
       method: "POST",
+      headers: {
+        authorization: "Bearer fake-token",
+      },
       url: `/appointments/${created.id}/cancellation`,
     });
 
@@ -103,6 +112,9 @@ async function book(app: FastifyInstance, start: string, end: string) {
   return app.inject({
     method: "POST",
     url: `/doctors/${DOCTOR_ID}/appointments`,
+    headers: {
+      authorization: "Bearer fake-token",
+    },
     payload: { patientId: PATIENT_ID, start, end },
   });
 }
