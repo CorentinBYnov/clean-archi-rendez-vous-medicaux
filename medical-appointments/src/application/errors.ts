@@ -22,3 +22,17 @@ export class AppointmentNotFoundError extends ApplicationError {
     super(`Appointment not found: ${appointmentId}`);
   }
 }
+
+export class UnauthorizedError extends ApplicationError {
+  readonly code = "unauthorized";
+  constructor() {
+    super("Access unauthorized");
+  }
+}
+
+export class ForbiddenError extends ApplicationError {
+  readonly code = "forbidden";
+  constructor() {
+    super("Access forbidden");
+  }
+}

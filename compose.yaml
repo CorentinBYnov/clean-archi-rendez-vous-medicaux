@@ -43,6 +43,7 @@ services:
       DATABASE_URL: postgres://app:app@postgres:5432/metier
       AMQP_URL: amqp://guest:guest@rabbitmq:5672/
       REDIS_URL: redis://redis:6379
+      AUTH_SERVICE_URL: http://auth-service:3001
     ports: ["3000:3000"]
     depends_on:
       postgres: { condition: service_healthy }

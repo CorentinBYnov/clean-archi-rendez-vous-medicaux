@@ -18,6 +18,8 @@ type ErrorCode =
   | "appointment-not-found"
   | "slot-already-booked"
   | "concurrency-conflict"
+  | "unauthorized"
+  | "forbidden"
   | string;
 
 interface HttpRecord {
@@ -41,9 +43,11 @@ const problems: Record<ErrorCode, HttpRecord> = {
   "appointment-not-found": { status: 404, title: "Appointment not found" },
   "slot-already-booked": { status: 409, title: "Time slot already booked" },
   "concurrency-conflict": { status: 409, title: "Concurrent modification" },
+  unauthorized: { status: 401, title: "Unauthorized" },
+  forbidden: { status: 403, title: "Forbidden" },
 };
 
-// Error handler
+// Error handler ---------------------------------------------------------------
 
 export function registerErrorHandling(app: FastifyInstance): void {
   app.setErrorHandler((error: FastifyError, request, reply) => {
@@ -59,6 +63,10 @@ export function registerErrorHandling(app: FastifyInstance): void {
     if (error instanceof DomainError || error instanceof ApplicationError) {
       const known = problems[error.code];
       if (known) {
+        if (known.status === 401) {
+          reply.header("WWW-Authenticate", "Bearer");
+        }
+
         return send(request, reply, {
           type: `/problems/${error.code}`,
           title: known.title,

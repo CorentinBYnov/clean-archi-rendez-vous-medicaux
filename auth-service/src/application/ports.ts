@@ -22,3 +22,41 @@ export interface Horloge {
 export interface GenerateurId {
   nouveau(): string;
 }
+
+export interface AccessTokenIssuer {
+  emit(payload: AccessTokenPayload): Promise<string>;
+}
+
+export interface AccessTokenPayload {
+  sub: string;
+  role: Role;
+}
+
+export interface RefreshTokenFactory {
+  create(): RefreshToken;
+  hash(value: string): string;
+}
+
+export interface RefreshToken {
+  value: string;
+  hash: string;
+}
+
+export interface RefreshTokenRecord {
+  id: string;
+  familyId: string;
+  userId: string;
+  hash: string;
+  expiresAt: Date;
+  usedAt: Nullable<Date>;
+  revokedAt: Nullable<Date>;
+}
+
+export interface RefreshTokenRepository {
+  findByHash(hash: string): Promise<Nullable<RefreshTokenRecord>>;
+  save(record: RefreshTokenRecord): Promise<void>;
+  markUsed(hash: string, usedAt: Date): Promise<boolean>;
+  revokeFamily(familyId: string, revokedAt: Date): Promise<void>;
+}
+
+type Nullable<T> = T | null;

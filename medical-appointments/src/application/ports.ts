@@ -19,3 +19,19 @@ export interface ScheduleRepository {
 export interface IdGenerator {
   next(): string;
 }
+
+export interface AccessTokenVerifier {
+  verify(token: string): Promise<VerifiedToken>;
+}
+
+export interface VerifiedToken {
+  sub: string;
+  role: Role;
+}
+
+export interface Requester {
+  id: string;
+  role: Role;
+}
+
+export type Role = "membre" | "admin";

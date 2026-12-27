@@ -18,3 +18,10 @@ Déclarez ici tout usage d'un assistant d'IA (intelligence artificielle) génér
 | 2026-12-14 | Claude Sonnet 5.5 | Aider à lister toutes les erreurs possibles par route | Ajout de JSON mal formé |
 | 2026-12-20 | Claude Sonnet 5.5 | Vérifier la séparation entre erreurs domaine et application | Séparation de `AppointmentNotInScheduleError` et `AppointmentNotFoundError` |
 | 2026-12-21 | Claude Sonner 5.5 | Vérifier `errors.test.ts` | Ajout de `UnavailableScheduleRepository` |
+| 2026-12-23 | Qwen3.7-Plus | Vérifier `port.ts` de `auth-service` | _ |
+| 2026-12-23 | Qwen3.7-plus | Aider avec `jwt-access-token-issuer.ts` de `auth-service` | Création de la classe `JwtAccessTokenIssuer` |
+| 2026-12-24 | Qwen3.7-Plus | Vérifier le schéma SQL de `auth-service` | Ajout des index |
+| 2026-12-24 | Qwen3.7-Plus | Vérifier `logout.ts` de `auth-service` | _ |
+| 2026-12-24 | Qwen3.7-Plus | Vérifier les tests unitaires de `auth-service` | Ajout de `repo.markUsed = async () => false;` pour simuler la concurrence |
+| 2026-12-25 | Qwen3.7-Plus | Échanger sur les autorisations du rôle admin | L'admin peut consulter et modifier les rendez-vous de tout patient |
+| 2026-12-27 | Qwen3.7-Plus | Expliquer comment intégrer l'autorisation dans l'existant | Création de la classe `FakeAccessTokenVerifier` |
