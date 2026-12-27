@@ -1,0 +1,34 @@
+info:
+  name: 00-inscription
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrlAuth}}/auth/inscription"
+  body:
+    type: json
+    data: |
+      {
+        "email": "{{email}}",
+        "motDePasse": "{{motDePasse}}"
+      }
+  auth: inherit
+
+runtime:
+  actions:
+    - type: set-variable
+      phase: after-response
+      selector:
+        expression: res("id")
+        method: jsonq
+      variable:
+        name: userId
+        scope: runtime
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

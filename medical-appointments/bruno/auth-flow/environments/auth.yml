@@ -1,0 +1,14 @@
+name: auth
+variables:
+  - name: baseUrlAuth
+    value: http://localhost:3001
+    description: ""
+  - name: baseUrlMetier
+    value: http://localhost:3000
+    description: ""
+  - name: email
+    value: pierre@example.com
+    description: ""
+  - name: motDePasse
+    value: Password1234
+    description: ""
